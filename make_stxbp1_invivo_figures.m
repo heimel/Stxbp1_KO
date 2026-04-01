@@ -1,4 +1,4 @@
-% MAKE_STXBP1_FIGURES
+% make_stxbp1_invivo_figures
 %
 % Run first section first, before running individual sections
 %
@@ -10,7 +10,7 @@
 % params.databasepath_localroot = '\\vs03.herseninstituut.knaw.nl\VS03-CSF-3\Cazemier\Stxbp1_KO\Data_collection\20.20.02';
 %
 % To reproduce the figures from the raw data, analyses all records with
-% analyse_testrecord and next run perform_post_analyses.
+% analyse_testrecord and next run perform_post_analysis_invivo.
 %
 % 2021-2026, Alexander Heimel
 %
