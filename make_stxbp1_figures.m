@@ -6,8 +6,6 @@
 %
 
 savefigs = false;
-
-
 experiment('20.20.02');
 host('nin380');
 
@@ -15,7 +13,6 @@ host('nin380');
 % params.networkpathbase = '\\vs03.herseninstituut.knaw.nl\VS03-CSF-3\Cazemier';
 % params.experimentpath_localroot = '\\vs03.herseninstituut.knaw.nl\VS03-CSF-3\Cazemier';
 % params.databasepath_localroot = '\\vs03.herseninstituut.knaw.nl\VS03-CSF-3\Cazemier\Stxbp1_KO\Data_collection\20.20.02';
-
 
 mousedb = load_mousedb;
 WT = 1;
@@ -35,38 +32,29 @@ host('nin380');
 
 params = processparams_local();
 root_path = params.networkpathbase;
-%root_path = 'C:\Users\heimel.HERSENINSTITUUT\OneDrive\Desktop\Stxbp1_KO\Data_collection\20.20.02';
-filename = fullfile(pth,'ectestdb_nin380_20.20.02.mat');
-
-%[db,filename] = load_testdb('ec');
+filename = 'ectestdb_nin380_20.20.02.mat';
 [db,filename] = load_testdb(filename);
+
 set(groot,'DefaultFigureWindowStyle','normal');
 set(groot, 'defaultAxesTickDir', 'out');
 set(groot,  'defaultAxesTickDirMode', 'manual');
 set(groot,  'defaultAxesFontSize', 20);
 
-
 limit_sg = 'roc_auc,[0.95 1],snr,[5,inf]'; % the roc criterium makes sure there is a response to pathc
 crit_sg = 'roc_auc>0.95,snr>5';
-limit_ps = 'response_max{1},[2 inf],snr,[5 inf]';
-crit_ps = 'response_max{1}>2,snr>5';
-
-
-% disp('TESTING DIFFERENT CRITERIA')
 limit_ps = 'response_max{1},[2 inf],zetap,[0 0.05],snr,[5 inf]';
 crit_ps = 'response_max{1}>2,zetap<0.05,snr>5';
-
-
 return
+
 %% Add adaptation analysis
 [db,filename] = load_testdb('ec'); %#ok<UNRCH>
 
 ind = find_record(db,'comment=*daptation*');
-
 for i= ind
     db(i) = ec_analyse_adaptation(db(i));
 end
 %save_db(db,filename);
+
 %% Add xos analysis
 %[db,filename] = load_testdb('ec');
 ind = find_record(db,'comment=*ross*');
@@ -136,9 +124,7 @@ for i = 1:length(ind)
     logmsg(['Working on record ' num2str(i) ' of ' num2str(length(ind))]);
     db(ind(i)) = ec_analyse_zeta( db(ind(i)), false);
 end
-
 %save_db(db,filename);
-
 
 %% Make example adaptation figure
 % [db,filename] = load_testdb(filename);
@@ -153,7 +139,6 @@ xlabel('Time (s)');
 axis square
 
 %% Get stim params
-% [db,filename] = load_testdb('ec');
 [db,filename] = load_testdb(filename);
 
 count = 1;
@@ -172,29 +157,28 @@ for i = 1:length(db)
     count = count + 1;
 end %i
 par
+
 %% Find typical psth
 %experiment('20.20.02');
 %host('nin380');
 %[db,filename] = load_testdb('ec');
 [db,filename] = load_testdb(filename);
-db = db(find_record(db,'stim_type=sg,reliable!0,comment!*off*'));
+db_sg = db(find_record(db,'stim_type=sg,reliable!0,comment!*off*'));
 limit = 'time_onset,[0.01 0.1],rate_peak,[2 inf],snr,[7 inf],roc_auc,[0.85 1]';
 crit = 'time_onset>0.01,time_onset<0.05,rate_peak>1,snr>7,roc_auc>0.95';
-%mdb = load_mousedb();
-temp = load(fullfile(root_path,'Stxbp1_KO','Data_collection','20.20.02','mousedb_20.20.02.mat'));
-mdb = temp.db;
+mdb = load_mousedb();
 WT = 1;
 HET = 2;
 indmice{WT} = find_record(mdb,'typing_koki=0');
 indmice{HET} = find_record(mdb,'typing_koki>0');
 figure
 for m = indmice{WT}
-    ind = find_record(db,['mouse=' mdb(m).mouse]);
+    ind = find_record(db_sg,['mouse=' mdb(m).mouse]);
     for i = ind
-        measures = db(i).measures;
+        measures = db_sg(i).measures;
         measures = measures(find_record(measures,crit));
         for j = 1:length(measures)
-            logmsg(['mouse=' db(i).mouse ',test=' db(i).test ',index=' num2str(measures(j).index)]);
+            logmsg(['mouse=' db_sg(i).mouse ',test=' db_sg(i).test ',index=' num2str(measures(j).index)]);
             plot(measures(j).psth.tbins,measures(j).psth.data,'-');
             pause
         end
@@ -226,23 +210,21 @@ M = 128*ones(5,7,3,'uint8');
 M(3,2,:)=255;
 image(M)
 axis image off
-imwrite(M,'sg_stim.png')
+if savefigs 
+    imwrite(M,'sg_stim.png')
+end
 %% Figure 2d RF on size
 gdb = load_graphdb();
-%temp = load(fullfile(root_path,'Stxbp1_KO','Data_collection','20.20.02','graphdb_20.20.02.mat'));
-%gdb = temp.db;
-%temp = load(fullfile(root_path,'Stxbp1_KO','Data_collection','20.20.02','Databases',groupdb_20.20.02.mat'));
-%groupdb = temp.db;
 groupdb = load_groupdb();
 rec = gdb(find_record(gdb,'name=20.20.02 RF onsize'));
 rec.limit = limit_sg;
 rec.extra_options = 'nocomment,off,markersize,4,barwidth,0.3,points_shiftx,-0.2,errorbars_sides,both,spacepoints_y2x,25';
-%compute_graphrecord(rec,[],[],groupdb);
 compute_graphrecord(rec,db,[],groupdb);
 set(gca,'Position',[0.3 0.2 0.2 0.5]);
 if savefigs
     exportgraphics(gca,'nfig2d.pdf');
 end
+
 %% Figure 2e bottom WT
 experiment('20.20.02');
 host('nin380');
@@ -260,10 +242,11 @@ ylabel('Rate (sp/s)');
 if savefigs
     exportgraphics(gca,'nfig2etop.pdf');
 end
+
 %% Figure 2e bottom HET
 experiment('20.20.02');
 host('nin380');
-[db,filename] = load_testdb('ec');
+%[db,filename] = load_testdb('ec');
 figure('windowstyle','normal');
 record = db(find_record(db,'mouse=20.20.02.11,test=t-7'));
 measure = record.measures(find_record(record.measures,'index=21'));
@@ -277,14 +260,14 @@ ylabel('Rate (sp/s)');
 if savefigs
     exportgraphics(gca,'nfig2ebot.pdf');
 end
+
 %% Figure 2f Psth SG
 mdb = load_mousedb;
 WT = 1;
 HET = 2;
 indmice{WT} = find_record(mdb,'typing_koki=0');
 indmice{HET} = find_record(mdb,'typing_koki>0');
-
-[db,filename] = load_testdb('ec');
+%[db,filename] = load_testdb('ec');
 db = db(find_record(db,'stim_type=sg,reliable!0,comment!*off*'));
 crit = crit_sg;
 figure
@@ -324,10 +307,9 @@ for t = [WT HET]
     dy = slidingwindowfunc(tbins,data,-0.4,0.01,0.4,0.03,'sem');
     cx = [x fliplr(x)];
     cy = [y+dy fliplr(y-dy)];
-    hh=patch(cx,cy,clr{t},'FaceColor',clr{t},'FaceAlpha',0.3,'LineStyle','none')
+    hh = patch(cx,cy,clr{t},'FaceColor',clr{t},'FaceAlpha',0.3,'LineStyle','none')
     h{t} = plot(x,y,'COlor',clr{t});
 end % t
-%axis square
 box off
 xlim([-0.05 0.35]);
 ylim([0 1]);
@@ -341,6 +323,7 @@ set(gca,'Position',[0.3 0.2 0.5 0.7]);
 if savefigs
     exportgraphics(gca,'nfig2f.pdf');
 end
+
 %% Figure 2g Response peak log
 gdb = load_graphdb;
 rec = gdb(find_record(gdb,'name=20.20.02 Response peak log'));
@@ -357,6 +340,7 @@ if savefigs
 end
 disp(['mean: ' mat2str(10.^cellfun(@mean,values_y),3) ' Hz']);
 disp(['s.e.m.: ' mat2str(10.^cellfun(@sem,values_y),3) ' Hz']);
+
 %% Figure 2h Half life per unit
 gdb = load_graphdb;
 rec = gdb(find_record(gdb,'name=20.20.02 response halflife per unit'));
@@ -369,11 +353,12 @@ set(gca,'Position',[0.3 0.2 0.2 0.5]);
 if savefigs
     exportgraphics(gca,'nfig2h.pdf');
 end
+
 %% Figure 3 Contrast tuning
 %% Figure 3a Explanation contrast tuning
-experiment('20.20.02');
-host('nin380');
-db = load_testdb('ec');
+% experiment('20.20.02');
+% host('nin380');
+% db = load_testdb('ec');
 mouse = '20.20.02.14,test=t-7';
 index = 93;
 record = db(find_record(db,['mouse=' mouse]));
@@ -467,6 +452,7 @@ set(gca,'Position',[0.3 0.2 0.2 0.5]);
 if savefigs
     exportgraphics(gca,'nfig3d.pdf');
 end
+
 %% Figure 4 XOS
 %% Figure 4a Stimulus
 
@@ -478,10 +464,10 @@ axes('position',[0.2 0.7 0.25 0.25])
 image(im1)
 axis image off
 colormap gray
-exportgraphics(gca,'nfig4a1.pdf');
-
+if savefigs
+    exportgraphics(gca,'nfig4a1.pdf');
+end
 im2 = 128 + 32*sign(sin( 0.05*(X - Y)));
-
 axes('position',[0.2 0.4 0.25 0.25])
 image(im2)
 axis image off
@@ -495,8 +481,9 @@ colormap gray
 if savefigs
     exportgraphics(gca,'normaization_fig4a3.pdf');
 end
+
 %% Figure 4b1 Example xos strong suppression figure
-[db,filename] = load_testdb('ec');
+%[db,filename] = load_testdb('ec');
 %record = db(find_record(db,'mouse=20.20.02.10,test=t-12'));
 %measure = record.measures(find_record(record.measures,'index=113'));
 record = db(find_record(db,'mouse=20.20.02.06,date=2021-01-19,test=t-5'));
@@ -518,7 +505,7 @@ if savefigs
     exportgraphics(gca,'nfig4b1.pdf');
 end
 %% Figure 4b2 Example xos strong superlinear figure
-[db,filename] = load_testdb('ec');
+%[db,filename] = load_testdb('ec');
 %record = db(find_record(db,'mouse=20.20.02.06,date=2021-01-19,test=t-5'));
 %measure = record.measures(find_record(record.measures,'index=12'));
 record = db(find_record(db,'mouse=20.20.02.04,date=2020-12-18,test=t-7'));
@@ -551,7 +538,7 @@ indmice{WT} = find_record(mdb,'typing_koki=0');
 indmice{HET} = find_record(mdb,'typing_koki>0');
 
 [db,filename] = load_testdb('ec');
-db = db(find_record(db,'reliable!0,comment=*ross*,stim_type=stimnumber'));
+db_cross = db(find_record(db,'reliable!0,comment=*ross*,stim_type=stimnumber'));
 crit  = crit_ps;
 h = {};
 r = [];
@@ -562,9 +549,9 @@ for t = [WT HET]
     r{t} = [];
     count = 1;
     for m = indmice{t}
-        ind_m = find_record(db,['mouse=' mdb(m).mouse]);
+        ind_m = find_record(db_cross,['mouse=' mdb(m).mouse]);
         for i=1:length(ind_m)
-            measures = db(ind_m(i)).measures;
+            measures = db_cross(ind_m(i)).measures;
             measures = measures(find_record(measures,'snr>5'));
             for m = 1:length(measures)
                 measure = measures(m);
@@ -625,7 +612,6 @@ for t=1:2
     h(t) = plot( r_normalized{t}(:,3), r_normalized{t}(:,4),'ok',...
         'MarkerSize',5,'MarkerFaceColor',faceclr{t});
 end
-%axis equal
 xlim([-0.5 1]);
 ylim([0 3]);
 ylabel('Plaid response (norm.)');
@@ -641,6 +627,7 @@ set(gca,'position',[0.2 0.2 0.22 0.6]);
 if savefigs
     exportgraphics(gca,'nfig4d.pdf');
 end
+
 %% Figure 4e XOSI
 set(groot,'DefaultFigureWindowStyle','normal');
 
@@ -654,6 +641,7 @@ text(1.5,-2.6,'Stxbp1^{Vglut2}','HorizontalAlignment','Center','FontSize',14);
 if savefigs
     exportgraphics(gca,'nfig4e.pdf');
 end
+
 %% Figure 4f MI
 gdb = load_graphdb;
 rec = gdb(find_record(gdb,'name=20.20.02 xos linearity per unit'));
@@ -668,9 +656,9 @@ if savefigs
     exportgraphics(gca,'nfig4f.pdf');
 end
 %% Figure 5atop example direction selective neuron WT
-experiment('20.20.02');
-host('nin380');
-db = load_testdb('ec');
+% experiment('20.20.02');
+% host('nin380');
+% db = load_testdb('ec');
 record = db(find_record(db,'mouse=20.20.02.01,date=2020-11-30,test=t-7'));
 m = record.measures;
 measures = m(find_record(m,'index=82'));
@@ -697,9 +685,9 @@ if savefigs
     exportgraphics(gca,'fig5atop.pdf');
 end
 %% Figure 5abot example direction selective neuron HET
-experiment('20.20.02');
-host('nin380');
-db = load_testdb('ec');
+% experiment('20.20.02');
+% host('nin380');
+% db = load_testdb('ec');
 record = db(find_record(db,'mouse=20.20.02.10,date=2021-02-17,test=t-11'));
 m = record.measures;
 measures = m(find_record(m,'index=12'));
@@ -726,7 +714,6 @@ if savefigs
     exportgraphics(gca,'fig5abot.pdf');
 end
 %% Figure 5b Population tuning
-
 gdb = load_graphdb;
 rec = gdb(find_record(gdb,'name=20.20.02 Population tuning'));
 rec.limit = limit_ps;
@@ -740,25 +727,24 @@ legend box off
 if savefigs
     exportgraphics(gca,'fig5b.pdf');
 end
+
 %% Figure 5c DSI per unit
 gdb = load_graphdb;
 rec = gdb(find_record(gdb,'name=20.20.02 DSI per unit'));
 limit_dir = rec.limit;
-%rec.limit = limit_ps;
 compute_graphrecord(rec);
 set(gca,'Position',[0.3 0.2 0.2 0.5]);
 if savefigs
     exportgraphics(gca,'fig5c.pdf');
 end
+
 %% Figure 5d Direction selective neurons
 gdb = load_graphdb;
 rec = gdb(find_record(gdb,'name=20.20.02 Direction selective neurons'));
-%rec.limit = limit_ps;
-rec.limit = dir_limit;
+rec.limit = limit_dir;
 rec.signif_y = [2 20];
 compute_graphrecord(rec);
 set(gca,'Position',[0.3 0.2 0.15 0.4]);
-
 M = [ sum(values_y{1}==0) sum(values_y{1}==100);...
     sum(values_y{2}==0) sum(values_y{2}==100)]
 p = chi2class(M);
@@ -766,11 +752,11 @@ disp(['Chi-square test p = ' num2str(p,3)]);
 if savefigs
     exportgraphics(gca,'fig5d.pdf');
 end
+
 %% Figure 5e OSI per unit all units
 gdb = load_graphdb;
 rec = gdb(find_record(gdb,'name=20.20.02 OSI per unit'));
-%rec.limit = limit_ps;
-rec.limit = dir_limit;
+rec.limit = limit_dir;
 
 compute_graphrecord(rec);
 set(gca,'Position',[0.3 0.2 0.2 0.5]);
@@ -778,13 +764,13 @@ set(gca,'Position',[0.3 0.2 0.2 0.5]);
 if savefigs
     exportgraphics(gca,'fig5e.pdf');
 end
+
 %% Figure 5f OSI per unit all units no direction selective
 set(groot,'DefaultFigureWindowStyle','normal');
 
 gdb = load_graphdb;
 rec = gdb(find_record(gdb,'name=20.20.02 OSI per unit'));
-%rec.limit = [limit_ps ',direction_selectivity_index{1},[-inf,0.33]'];
-rec.limit = [dir_limit ',direction_selectivity_index{1},[-inf,0.33]'];
+rec.limit = [limit_dir ',direction_selectivity_index{1},[-inf,0.33]'];
 rec.signif_y = [2 0.9];
 compute_graphrecord(rec);
 title('Without\newlinedirection neurons','Fontweight','normal','FontSize',12);
@@ -792,19 +778,18 @@ set(gca,'Position',[0.3 0.2 0.2 0.5]);
 if savefigs
     exportgraphics(gca,'fig5f.pdf');
 end
+
 %% Figure 5g Orientation Selectivity Regress out direction selectivity
 gdb = load_graphdb;
 rec = gdb(find_record(gdb,'name=20.20.02 OSI vs DSI'));
 rec.measures = 'ec:direction_selectivity_index{1},ec:orientation_selectivity_index{1}';
-%rec.limit = limit_ps;
-rec.limit = dir_limit;
+rec.limit = limit_dir;
 compute_graphrecord(rec);
 
 for t = 1:2
     dsi{t} = values_x{t};
     osi{t} = values_y{t};
 end
-
 
 d = [dsi{:}];
 o = [osi{:}];
@@ -822,10 +807,11 @@ set(gca,'Position',[0.3 0.2 0.2 0.5]);
 if savefigs
     exportgraphics(gca,'fig5g.pdf');
 end
+
 %% Figure 5h Orientation selective neurons
 gdb = load_graphdb;
 rec = gdb(find_record(gdb,'name=20.20.02 Orientation selective neurons'));
-rec.limit = [limit_ps ',direction_selectivity_index{1},[-inf,0.33]'];
+rec.limit = [limit_dir ',direction_selectivity_index{1},[-inf,0.33]'];
 compute_graphrecord(rec);
 ylim([0 50]);
 title('Without\newlinedirection neurons','Fontweight','normal','FontSize',12);
@@ -839,10 +825,11 @@ disp(['Chi-square test p = ' num2str(p,3)]);
 if savefigs
     exportgraphics(gca,'fig5h.pdf');
 end
+
 %% Figure 5i F1/F0 per unit all units
 gdb = load_graphdb;
 rec = gdb(find_record(gdb,'name=20.20.02 Dir F1/F0 per unit'));
-rec.limit = limit_ps;
+rec.limit = limit_dir;
 rec.style = 'level';
 rec.extra_options = 'variable,angle,comment,dir tuning,markersize,4,barwidth,0.3,points_shiftx,-0.2,errorbars_sides,both';
 rec.test = 'ttest2';
