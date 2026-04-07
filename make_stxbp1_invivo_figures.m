@@ -106,7 +106,7 @@ if savefigs
 end
 %% Figure 1b Effect of STDP on XOS
 make_explanation_figure_stdp_xos
-%% Figure 2b Make stochastic grid stimulus
+%% Figure 3b Make stochastic grid stimulus
 M = 128*ones(5,7,3,'uint8');
 M(3,2,:)=255;
 image(M)
@@ -114,7 +114,7 @@ axis image off
 if savefigs 
     imwrite(M,'sg_stim.png')
 end
-%% Figure 2d RF on size
+%% Figure 3d RF on size
 gdb = load_graphdb();
 groupdb = load_groupdb();
 rec = gdb(find_record(gdb,'name=20.20.02 RF onsize'));
@@ -123,10 +123,10 @@ rec.extra_options = 'nocomment,off,markersize,4,barwidth,0.3,points_shiftx,-0.2,
 compute_graphrecord(rec,db,[],groupdb);
 set(gca,'Position',[0.3 0.2 0.2 0.5]);
 if savefigs
-    exportgraphics(gca,'nfig2d.pdf');
+    exportgraphics(gca,'nfig3d.pdf');
 end
 
-%% Figure 2e bottom WT
+%% Figure 3e bottom WT
 % experiment('20.20.02');
 % host('nin380');
 % db = load_testdb('ec');
@@ -141,10 +141,10 @@ xlim([-0.3 0.41]);
 xlabel('Time from stimulus onset (s)');
 ylabel('Rate (sp/s)');
 if savefigs
-    exportgraphics(gca,'nfig2etop.pdf');
+    exportgraphics(gca,'nfig3etop.pdf');
 end
 
-%% Figure 2e bottom HET
+%% Figure 3e bottom HET
 % experiment('20.20.02');
 % host('nin380');
 % [db,filename] = load_testdb('ec');
@@ -159,10 +159,10 @@ xlim([-0.3 0.41]);
 xlabel('Time from stimulus onset (s)');
 ylabel('Rate (sp/s)');
 if savefigs
-    exportgraphics(gca,'nfig2ebot.pdf');
+    exportgraphics(gca,'nfig3ebot.pdf');
 end
 
-%% Figure 2f Psth SG
+%% Figure 3f Psth SG
 mdb = load_mousedb;
 WT = 1;
 HET = 2;
@@ -220,10 +220,10 @@ set(gca,'ytick',0:0.2:1);
 disp(['#cells = ' num2str(count)]);
 set(gca,'Position',[0.3 0.2 0.5 0.7]);
 if savefigs
-    exportgraphics(gca,'nfig2f.pdf');
+    exportgraphics(gca,'nfig3f.pdf');
 end
 
-%% Figure 2g Response peak log
+%% Figure 3g Response peak log
 gdb = load_graphdb;
 rec = gdb(find_record(gdb,'name=20.20.02 Response peak log'));
 set(groot,'DefaultFigureWindowStyle','normal');
@@ -235,12 +235,12 @@ set(gca,'ytick',log10([1 2 3 4 5 6 7 8 9 10 20 30 40 50 60 70 80 90 100]));
 set(gca,'yticklabel',{'1',[],[],[],'5' ,[],[],[],[],'10' ,[],[],[],'50',[],[],[],[],'100'});
 ylim([0 log10(50)])
 if savefigs
-    exportgraphics(gca,'nfig2g.pdf');
+    exportgraphics(gca,'nfig3g.pdf');
 end
 disp(['mean: ' mat2str(10.^cellfun(@mean,values_y),3) ' Hz']);
 disp(['s.e.m.: ' mat2str(10.^cellfun(@sem,values_y),3) ' Hz']);
 
-%% Figure 2h Half life per unit
+%% Figure 3h Half life per unit
 gdb = load_graphdb;
 rec = gdb(find_record(gdb,'name=20.20.02 response halflife per unit'));
 set(groot,'DefaultFigureWindowStyle','normal');
@@ -250,11 +250,11 @@ rec.test = 'ttest2';
 compute_graphrecord(rec);
 set(gca,'Position',[0.3 0.2 0.2 0.5]);
 if savefigs
-    exportgraphics(gca,'nfig2h.pdf');
+    exportgraphics(gca,'nfig3h.pdf');
 end
 
-%% Figure 3 Contrast tuning
-%% Figure 3a Explanation contrast tuning
+%% Figure 4 Contrast tuning
+%% Figure 4a Explanation contrast tuning
 % experiment('20.20.02');
 % host('nin380');
 % db = load_testdb('ec');
@@ -313,9 +313,9 @@ text(c50*100,-0.15,'C50','color',[1 0 1],'horizontalalignment','center','fontsiz
 set(gca,'Position',[0.3 0.2 0.5 0.7]);
 
 if savefigs
-    exportgraphics(gca,'nfig3a.pdf');
+    exportgraphics(gca,'nfig4a.pdf');
 end
-%% Figure 3b Mean contrast tuning
+%% Figure 4b Mean contrast tuning
 gdb = load_graphdb;
 rec = gdb(find_record(gdb,'name=20.20.02 Mean contrast tuning'));
 rec.limit = limit_ps;
@@ -330,9 +330,9 @@ legend boxoff
 set(gca,'Position',[0.3 0.2 0.3 0.5]);
 
 if savefigs
-    exportgraphics(gca,'nfig3b.pdf');
+    exportgraphics(gca,'nfig4b.pdf');
 end
-%% Figure 3c C50
+%% Figure 4c C50
 gdb = load_graphdb;
 rec = gdb(find_record(gdb,'name=20.20.02 c50 per unit'));
 rec.limit = limit_ps;
@@ -340,20 +340,20 @@ set(groot,'DefaultFigureWindowStyle','normal');
 compute_graphrecord(rec);
 set(gca,'Position',[0.3 0.2 0.2 0.5]);
 if savefigs
-    exportgraphics(gca,'nfig3c.pdf');
+    exportgraphics(gca,'nfig4c.pdf');
 end
-%% Figure 3d Dynamic range
+%% Figure 4d Dynamic range
 gdb = load_graphdb;
 rec = gdb(find_record(gdb,'name=20.20.02 Dynamic range per unit'));
 rec.limit = limit_ps;
 compute_graphrecord(rec);
 set(gca,'Position',[0.3 0.2 0.2 0.5]);
 if savefigs
-    exportgraphics(gca,'nfig3d.pdf');
+    exportgraphics(gca,'nfig4d.pdf');
 end
 
-%% Figure 4 XOS
-%% Figure 4a Stimulus
+%% Figure 5 XOS
+%% Figure 5a Stimulus
 
 figure
 [X,Y] = meshgrid(1:300,1:300);
@@ -364,7 +364,7 @@ image(im1)
 axis image off
 colormap gray
 if savefigs
-    exportgraphics(gca,'nfig4a1.pdf');
+    exportgraphics(gca,'nfig5a1.pdf');
 end
 im2 = 128 + 32*sign(sin( 0.05*(X - Y)));
 axes('position',[0.2 0.4 0.25 0.25])
@@ -372,7 +372,7 @@ image(im2)
 axis image off
 colormap gray
 if savefigs
-    exportgraphics(gca,'nfig4a2.pdf');
+    exportgraphics(gca,'nfig5a2.pdf');
 end
 
 axes('position',[0.2 0.1 0.25 0.25])
@@ -380,10 +380,10 @@ image(im2+im1-128)
 axis image off
 colormap gray
 if savefigs
-    exportgraphics(gca,'normaization_fig4a3.pdf');
+    exportgraphics(gca,'normaization_fig5a3.pdf');
 end
 
-%% Figure 4b1 Example xos strong suppression figure
+%% Figure 5b1 Example xos strong suppression figure
 %[db,filename] = load_testdb('ec');
 %record = db(find_record(db,'mouse=20.20.02.10,test=t-12'));
 %measure = record.measures(find_record(record.measures,'index=113'));
@@ -403,9 +403,9 @@ ylabel('Rate (sp/s)')
 title(['MI = ' num2str((measure.xos_linearity{1}-1)/(measure.xos_linearity{1}+1),1) ...
     '\newlineXOSI = ' num2str(measure.xos_index{1},1)] ,'FontWeight','Normal','FontSize',14);
 if savefigs
-    exportgraphics(gca,'nfig4b1.pdf');
+    exportgraphics(gca,'nfig5b1.pdf');
 end
-%% Figure 4b2 Example xos strong superlinear figure
+%% Figure 5b2 Example xos strong superlinear figure
 record = db(find_record(db,'mouse=20.20.02.13,date=2021-06-02,test=t-14'));
 measure = record.measures(find_record(record.measures,'index=11'));
 figure;
@@ -423,9 +423,9 @@ ylabel('Rate (sp/s)')
 title(['MI = ' num2str((measure.xos_linearity{1}-1)/(measure.xos_linearity{1}+1),1) ...
     '\newlineXOSI = ' num2str(measure.xos_index{1},2)] ,'FontWeight','Normal','FontSize',14);
 if savefigs
-    exportgraphics(gca,'nfig4b2.pdf');
+    exportgraphics(gca,'nfig5b2.pdf');
 end
-%% Calculation for Figure 4C-D
+%% Calculation for Figure 5C-D
 logmsg('Note that the limiting criteria have to be set explicitly here');
 mdb = load_mousedb;
 WT = 1;
@@ -467,7 +467,7 @@ for t = [WT HET]
     r_normalized{t} = r{t}./repmat(r{t}(:,2),1,4);
 end % t
 logmsg('Finished calculation.')
-%% Figure 4c Population response
+%% Figure 5c Population response
 ivt_graph({...
     r_normalized{1}(:,3),r_normalized{2}(:,3),...
     r_normalized{1}(:,4),r_normalized{2}(:,4)},[1 2 4 5],...
@@ -488,14 +488,14 @@ text(5,-0.8,'HET','HorizontalAlignment','Center','FontSize',14);
 text(1.5,3.2,'Cross','HorizontalAlignment','Center','FontSize',14);
 text(4.5,3.2,'Plaid','HorizontalAlignment','Center','FontSize',14);
 if savefigs
-    exportgraphics(gca,'nfig4c.pdf');
+    exportgraphics(gca,'nfig5c.pdf');
 end
 [~,p,~,stats] = ttest2(r_normalized{1}(:,3),r_normalized{2}(:,3));
 disp(['Cross, ttest2, p = ' num2str(p,3) , ', t[' num2str(stats.df) '] = ' num2str(stats.tstat,3)  ])
 [~,p,~,stats] = ttest2(r_normalized{1}(:,4),r_normalized{2}(:,4));
 disp(['Plaid, ttest2, p = ' num2str(p,3) , ', t[' num2str(stats.df) '] = ' num2str(stats.tstat,3)  ])
 
-%% Figure 4d Scatter responses
+%% Figure 5d Scatter responses
 set(groot,'DefaultFigureWindowStyle','normal');
 figure;
 hold on
@@ -520,10 +520,10 @@ text(1.1,2.1,'Masking = 0','verticalalignment','middle','rotation',45,'FontSize'
 legend(h,'WT','HET','Location','NorthOutside');
 set(gca,'position',[0.2 0.2 0.22 0.6]);
 if savefigs
-    exportgraphics(gca,'nfig4d.pdf');
+    exportgraphics(gca,'nfig5d.pdf');
 end
 
-%% Figure 4e XOSI
+%% Figure 5e XOSI
 set(groot,'DefaultFigureWindowStyle','normal');
 
 gdb = load_graphdb;
@@ -534,10 +534,10 @@ set(gca,'Position',[0.3 0.2 0.2 0.5]);
 xlabel('');
 text(1.5,-2.6,'Stxbp1^{Vglut2}','HorizontalAlignment','Center','FontSize',14);
 if savefigs
-    exportgraphics(gca,'nfig4e.pdf');
+    exportgraphics(gca,'nfig5e.pdf');
 end
 
-%% Figure 4f MI
+%% Figure 5f MI
 gdb = load_graphdb;
 rec = gdb(find_record(gdb,'name=20.20.02 xos linearity per unit'));
 rec.limit = limit_ps;
@@ -546,10 +546,10 @@ rec.measurelabels = 'Masking Index (MI)';
 compute_graphrecord(rec);
 set(gca,'Position',[0.3 0.2 0.2 0.5]);
 if savefigs
-    exportgraphics(gca,'nfig4f.pdf');
+    exportgraphics(gca,'nfig5f.pdf');
 end
 
-%% Figure 5atop example direction selective neuron WT
+%% Figure 6atop example direction selective neuron WT
 % experiment('20.20.02');
 % host('nin380');
 % db = load_testdb('ec');
@@ -576,9 +576,9 @@ par = fit_direction_tuning(x,y,false);
 xf = 0:360;
 plot(xf,direction_tuning_dg(par,xf),'-k');
 if savefigs
-    exportgraphics(gca,'fig5atop.pdf');
+    exportgraphics(gca,'fig6atop.pdf');
 end
-%% Figure 5abot example direction selective neuron HET
+%% Figure 6abot example direction selective neuron HET
 % experiment('20.20.02');
 % host('nin380');
 % db = load_testdb('ec');
@@ -605,9 +605,9 @@ xf = 0:360;
 plot(xf,direction_tuning_dg(par,xf),'-r');
 ylim([5 20])
 if savefigs
-    exportgraphics(gca,'fig5abot.pdf');
+    exportgraphics(gca,'fig6abot.pdf');
 end
-%% Figure 5b Population tuning
+%% Figure 6b Population tuning
 gdb = load_graphdb;
 rec = gdb(find_record(gdb,'name=20.20.02 Population tuning'));
 rec.limit = limit_ps;
@@ -619,20 +619,20 @@ xlim([-180 180]);
 legend('WT','HET','location','best');
 legend box off
 if savefigs
-    exportgraphics(gca,'fig5b.pdf');
+    exportgraphics(gca,'fig6b.pdf');
 end
 
-%% Figure 5c DSI per unit
+%% Figure 6c DSI per unit
 gdb = load_graphdb;
 rec = gdb(find_record(gdb,'name=20.20.02 DSI per unit'));
 %limit_dir = rec.limit;
 compute_graphrecord(rec);
 set(gca,'Position',[0.3 0.2 0.2 0.5]);
 if savefigs
-    exportgraphics(gca,'fig5c.pdf');
+    exportgraphics(gca,'fig6c.pdf');
 end
 
-%% Figure 5d Direction selective neurons
+%% Figure 6d Direction selective neurons
 gdb = load_graphdb;
 rec = gdb(find_record(gdb,'name=20.20.02 Direction selective neurons'));
 rec.limit = limit_dir;
@@ -644,10 +644,10 @@ M = [ sum(values_y{1}==0) sum(values_y{1}==100);...
 p = chi2class(M);
 disp(['Chi-square test p = ' num2str(p,3)]);
 if savefigs
-    exportgraphics(gca,'fig5d.pdf');
+    exportgraphics(gca,'fig6d.pdf');
 end
 
-%% Figure 5e OSI per unit all units
+%% Figure 6e OSI per unit all units
 gdb = load_graphdb;
 rec = gdb(find_record(gdb,'name=20.20.02 OSI per unit'));
 rec.limit = limit_dir;
@@ -656,10 +656,10 @@ compute_graphrecord(rec);
 set(gca,'Position',[0.3 0.2 0.2 0.5]);
 
 if savefigs
-    exportgraphics(gca,'fig5e.pdf');
+    exportgraphics(gca,'fig6e.pdf');
 end
 
-%% Figure 5f OSI per unit all units no direction selective
+%% Figure 6f OSI per unit all units no direction selective
 set(groot,'DefaultFigureWindowStyle','normal');
 
 gdb = load_graphdb;
@@ -670,10 +670,10 @@ compute_graphrecord(rec);
 title('Without\newlinedirection neurons','Fontweight','normal','FontSize',12);
 set(gca,'Position',[0.3 0.2 0.2 0.5]);
 if savefigs
-    exportgraphics(gca,'fig5f.pdf');
+    exportgraphics(gca,'fig6f.pdf');
 end
 
-%% Figure 5g Orientation Selectivity Regress out direction selectivity
+%% Figure 6g Orientation Selectivity Regress out direction selectivity
 gdb = load_graphdb;
 rec = gdb(find_record(gdb,'name=20.20.02 OSI vs DSI'));
 rec.measures = 'ec:direction_selectivity_index{1},ec:orientation_selectivity_index{1}';
@@ -700,10 +700,10 @@ set(gca,'xtick',[1 2]);
 set(gca,'xticklabel',{'WT','HET'});
 set(gca,'Position',[0.3 0.2 0.2 0.5]);
 if savefigs
-    exportgraphics(gca,'fig5g.pdf');
+    exportgraphics(gca,'fig6g.pdf');
 end
 
-%% Figure 5h Orientation selective neurons
+%% Figure 6h Orientation selective neurons
 gdb = load_graphdb;
 rec = gdb(find_record(gdb,'name=20.20.02 Orientation selective neurons'));
 rec.limit = [limit_dir ',direction_selectivity_index{1},[-inf,0.33]'];
@@ -716,10 +716,10 @@ M = [ sum(values_y{1}==0) sum(values_y{1}==100);...
 p = chi2class(M);
 disp(['Chi-square test p = ' num2str(p,3)]);
 if savefigs
-    exportgraphics(gca,'fig5h.pdf');
+    exportgraphics(gca,'fig6h.pdf');
 end
 
-%% Figure 5i F1/F0 per unit all units
+%% Figure 6i F1/F0 per unit all units
 gdb = load_graphdb;
 rec = gdb(find_record(gdb,'name=20.20.02 Dir F1/F0 per unit'));
 rec.limit = limit_dir;
@@ -729,5 +729,5 @@ rec.test = 'ttest2';
 compute_graphrecord(rec);
 set(gca,'Position',[0.3 0.2 0.2 0.5]);
 if savefigs
-    exportgraphics(gca,'fig5i.pdf');
+    exportgraphics(gca,'fig6i.pdf');
 end

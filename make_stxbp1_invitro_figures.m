@@ -44,14 +44,6 @@ scatter([tbl.rms_pA],[tbl.median_epsc_amplitude_pA]);
 xlabel('RMS (pA)');
 ylabel('Median EPSC ampl. (pA)');
 
-
-% subplot(2,2,4)
-% scatter([tbl.short_term_depression_excel],[tbl.short_term_depression]);
-% xlabel('STD Excel');
-% ylabel('STD Matlab');
-% xyline;
-
-
 %% Figure 1. Comparisons for all frequencies
 ind = (tbl.stimulation_amplitude_mA>0);
 tblsum = grpstats(tbl(ind,:),{'mouse','cellname','stimulation_frequency'},'mean','Datavars',...
