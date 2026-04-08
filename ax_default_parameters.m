@@ -40,8 +40,8 @@ params.spike_threshold = 5000E-12;
 params.minimum_snr_epsc_amplitude = 2; %  number of times median EPSC amplitude has to exceed RMS
 params.minimum_intertrial_interval = 0.5; % [0.1] minimum time between trials needed for recovery
 
-params.color_het = [0.7 0.7 0.7];
-params.color_wt = [1 0 0];
+params.color_wt = [0.7 0.7 0.7];
+params.color_het = [1 0 0];
 
 % Load processparams_local. Keep at the end
 if exist('processparams_local.m','file')
