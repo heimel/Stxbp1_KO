@@ -33,7 +33,6 @@ tblsum = grpstats(tbl(ind,:),{'mouse','cellname','stimulation_frequency'},'mean'
     'epsc06_amplitude_norm','epsc07_amplitude_norm','epsc08_amplitude_norm',...
     'epsc09_amplitude_norm','epsc10_amplitude_norm','is_heterozygous','is_wildtype'});
 
-
 msk_het = (tblsum.mean_is_heterozygous==1);
 msk_wt = (tblsum.mean_is_wildtype==1);
 
@@ -54,20 +53,114 @@ for c = 1:height(tblsum)
     end
 end
 
+%% Load database for examples
+params = ax_default_parameters();
+pth = fullfile(params.networkpathbase,'Stxbp1_KO','Data_collection','23.35.07','Databases');
+filename = fullfile(pth,'ax_db.mat');
+load(filename,'db');
+
 return
 
-%% LME
-% lme = fitlme(tblmodel,'nepsc ~ stim*genotype + (1|cellname)') 
-% msk_het = (tblmodel.genotype=="HET");
-% msk_wt = (tblmodel.genotype=="WT");
-% figure
-% hold on
-% plot(tblmodel.stim(msk_het),tblmodel.nepsc(msk_het),'.','Color',params.color_het)
-% plot(tblmodel.stim(msk_wt)+0.1,tblmodel.nepsc(msk_wt),'.','Color',params.color_wt)
-% [beta, names] = fixedEffects(lme);
-% stim = 1:10;
-% plot(stim,beta(1) + 0       +beta(3)*stim,'-','Color',params.color_het)
-% plot(stim,beta(1) + beta(2) + (beta(3)+beta(4))*stim,'-','Color',params.color_wt)
+%% Find representative example traces
+db_examples = db;
+db_examples = db_examples(find_record(db_examples,'stimulation_frequency=25'));
+db_examples = db_examples(find_record(db_examples,'stimulation_amplitude_mA>40'));
+db_examples = db_examples(arrayfun(@(x) ~isempty(x.measures),db_examples));
+first_epsc = arrayfun(@(x) x.measures.first_epsc_amplitude_pA,db_examples);
+db_examples = db_examples(first_epsc<-500 & first_epsc>-1500);
+n = length(db_examples);
+
+figure
+n_x = ceil(sqrt(n));
+n_y = ceil(n/n_x);
+tiledlayout(5,5);
+
+n_het = 0;
+n_wt = 0;
+val_het = [];
+val_wt = [];
+for i = 1:length(db_examples)
+    measures = db_examples(i).measures;
+
+    ind = find(tbl.mouse==db_examples(i).mouse,1);
+    is_het = tbl.is_heterozygous(ind);
+    if is_het && measures.short_term_depression>0.25 && measures.short_term_depression<0.6
+        %continue % only show wt
+        val_het(end+1) = measures.first_epsc_amplitude_pA;
+        n_het = n_het + 1;
+    elseif ~is_het &&  measures.short_term_depression<0.25 && measures.short_term_depression>-0.2
+        continue % only show het
+        val_wt(end+1) = measures.first_epsc_amplitude_pA;
+        n_wt = n_wt + 1;
+    else
+        continue
+    end
+    plot(measures.time_from_trial_start,  measures.current_averaged*1e9)
+    ylim([-1.5 1])
+    ylabel('Current (pA)')
+    title(recordfilter(db_examples(i)),'Fontweight','normal','FontSize',7)
+
+    %    title(num2str(is_het));
+    nexttile;
+end
+disp(n_wt)
+disp(n_het)
+
+% examples
+% wt:
+% mouse=101179,date=20240501,test=035,datatype=ax
+%
+% het:
+% mouse=101185,date=20240508,test=032,datatype=ax
+
+
+%% Figure 2D. Example traces
+
+
+figure
+axes('Units','centimeters','Position',[2 4 3.5 3]);
+hold on;
+
+% wt
+record = db(find_record(db,'mouse=101179,date=20240501,test=035,datatype=ax'))
+measures = record.measures;
+n_pulses = length(measures.pulse_time_from_trial_start);
+% block out stimulus artefact
+for i=1:n_pulses
+    t = measures.pulse_time_from_trial_start(i);
+    ind = find(measures.time_from_trial_start>(t-0.0002) & measures.time_from_trial_start<(t+0.0008) )
+    measures.current_averaged(ind) = NaN;
+end
+plot(measures.time_from_trial_start,measures.current_averaged*1e9 + 1.75,'-','color',params.color_wt*0.7)
+
+% het
+record = db(find_record(db,'mouse=101185,date=20240508,test=032,datatype=ax'))
+measures = record.measures;
+n_pulses = length(measures.pulse_time_from_trial_start);
+% block out stimulus artefact
+for i=1:n_pulses
+    t = measures.pulse_time_from_trial_start(i);
+    ind = find(measures.time_from_trial_start>(t-0.0002) & measures.time_from_trial_start<(t+0.0008) )
+    measures.current_averaged(ind) = NaN;
+end
+plot(measures.time_from_trial_start,measures.current_averaged*1e9,'-','color',params.color_het*0.7)
+
+line([0.55 0.55],[-0.5 -1.5],'color',[0 0 0],'LineWidth',1); % scale 1 nA
+line([0.45 0.55],[-1.5 -1.5],'color',[0 0 0],'LineWidth',1); % scale 0.1 s
+ylim([-2 2.5])
+xlim([0 0.9])
+text(0.5,-1.6,'0.1 s','HorizontalAlignment','center','VerticalAlignment','top','FontSize',8)
+text(0.56,-1,'1 nA','HorizontalAlignment','left','VerticalAlignment','middle','FontSize',8)
+axis off
+
+h = legend({'WT','HET'},'location','northeast');
+set(h,'ItemTokenSize',[10;18])
+legend boxoff
+
+if savefigs
+    exportgraphics(gca,'fig2d.pdf');
+end
+
 
 %% Figure 2E. First EPSC amplitude
 freq = 25;
@@ -119,10 +212,10 @@ if savefigs
 end
 
 
-%% Figure 2G. STD for different frequencies 
+%% Figure 2G. STD for different frequencies
 freq = 25;
 figure
-left = 1;
+left = 2;
 w = 1.5;
 gap = 0.3;
 axes('Units','centimeters','Position',[left 4 w 3]);
@@ -179,7 +272,7 @@ title([num2str(freq) ' Hz'],'FontWeight','normal')
 ylim([0 1.2]);
 lgd = legend('HET','WT','location','SouthWest');
 legend boxoff
-lgd.AutoUpdate = 'off';  
+lgd.AutoUpdate = 'off';
 
 % Model
 msk = (tblmodel.stimulation_frequency==freq & ~isnan(tblmodel.nepsc));
@@ -202,7 +295,7 @@ n = numel(y);
 FE = zeros(2,3,n);
 for i = 1:n
     FE(:,:,i) = [1 0 G(i);   % a = beta1 + beta3*G
-                 0 1 0   ];  % b = beta2
+        0 1 0   ];  % b = beta2
 end
 RE = [1; 0];  % Random effects: one random effect per cell, acting only on a
 beta0 = [0.8 3 0];   % initial values for [a_WT, b, delta_a_HET]
@@ -223,11 +316,11 @@ stim = (1:10)';
 G = 0;
 modelfun = @(beta,stim) ...
     (beta(1) + beta(3).*G) + ( 1 - beta(1) - beta(3).*G) .* exp(- (stim(:,1)-1) ./ (beta(2)));
- plot(stim,modelfun(beta,stim),'-','Color',params.color_wt*0.3)
+plot(stim,modelfun(beta,stim),'-','Color',params.color_wt*0.3)
 G = 1;
 modelfun = @(beta,stim) ...
     (beta(1) + beta(3).*G) + ( 1 - beta(1) - beta(3).*G) .* exp(- (stim(:,1)-1) ./ (beta(2)));
- plot(stim,modelfun(beta,stim),'-','Color',params.color_het*0.5)
+plot(stim,modelfun(beta,stim),'-','Color',params.color_het*0.5)
 
 sigstar({5.5},p(3));
 end
@@ -240,8 +333,8 @@ msk_wt = (tblsum.mean_is_wildtype==1);
 het = tblsum.mean_short_term_depression(msk_het & crit);
 wt = tblsum.mean_short_term_depression(msk_wt & crit );
 
-ivt_graph({het,wt},[],...
-        'style','level',...
+ivt_graph({wt,het},[],...
+    'style','level',...
     'errorbars','sem','errorbars_sides','both',...
     'color',{params.color_wt,params.color_het},'spaced',3,...
     'barwidth',0.3,...
@@ -249,7 +342,7 @@ ivt_graph({het,wt},[],...
     'showpoints',1,...
     'fontsize',9,'axishandle',gca,...
     'test','ranksum','signif_y',[2 1]);
-ylabel('Short term depression')
+ylabel('Short-term depression')
 title([num2str(freq) ' Hz'],'FontWeight','normal')
 ylim([-0.6 1.1])
 set(gca,'xtick',[1 2],'xticklabels',{'WT','HET'})
