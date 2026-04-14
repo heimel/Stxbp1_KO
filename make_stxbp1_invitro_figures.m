@@ -23,9 +23,11 @@ opts.VariableTypes = [...
     "double","double","double","double"];
 tbl = readtable(filename,opts);
 
+ind = (tbl.stimulation_amplitude_mA>0 & tbl.vm<-55 & tbl.vm>-80 & tbl.series_resistance<40);
+tbl = tbl(ind,:);
+
 % Make summary table
-ind = (tbl.stimulation_amplitude_mA>0);
-tblsum = grpstats(tbl(ind,:),{'mouse','cellname','stimulation_frequency'},'mean','Datavars',...
+tblsum = grpstats(tbl,{'mouse','cellname','stimulation_frequency'},'mean','Datavars',...
     {'series_resistance','capacitance','vm',...
     'short_term_depression','epsc01_amplitude_pA','epsc02_amplitude_pA',...
     'epsc03_amplitude_pA','epsc04_amplitude_pA','epsc05_amplitude_pA',...
@@ -57,7 +59,6 @@ for c = 1:height(tblsum)
 end
 
 %% Load database for examples
-params = ax_default_parameters();
 pth = fullfile(params.networkpathbase,'Stxbp1_KO','Data_collection','23.35.07','Databases');
 filename = fullfile(pth,'ax_db.mat');
 load(filename,'db');
@@ -123,25 +124,25 @@ axes('Units','centimeters','Position',[2 4 3.5 3]);
 hold on;
 
 % wt
-record = db(find_record(db,'mouse=101179,date=20240501,test=035,datatype=ax'))
+record = db(find_record(db,'mouse=101179,date=20240501,test=035,datatype=ax'));
 measures = record.measures;
 n_pulses = length(measures.pulse_time_from_trial_start);
 % block out stimulus artefact
 for i=1:n_pulses
     t = measures.pulse_time_from_trial_start(i);
-    ind = find(measures.time_from_trial_start>(t-0.0002) & measures.time_from_trial_start<(t+0.0008) )
+    ind = find(measures.time_from_trial_start>(t-0.0002) & measures.time_from_trial_start<(t+0.0008) );
     measures.current_averaged(ind) = NaN;
 end
 plot(measures.time_from_trial_start,measures.current_averaged*1e9 + 1.75,'-','color',params.color_wt*0.7)
 
 % het
-record = db(find_record(db,'mouse=101185,date=20240508,test=032,datatype=ax'))
+record = db(find_record(db,'mouse=101185,date=20240508,test=032,datatype=ax'));
 measures = record.measures;
 n_pulses = length(measures.pulse_time_from_trial_start);
 % block out stimulus artefact
 for i=1:n_pulses
     t = measures.pulse_time_from_trial_start(i);
-    ind = find(measures.time_from_trial_start>(t-0.0002) & measures.time_from_trial_start<(t+0.0008) )
+    ind = find(measures.time_from_trial_start>(t-0.0002) & measures.time_from_trial_start<(t+0.0008) );
     measures.current_averaged(ind) = NaN;
 end
 plot(measures.time_from_trial_start,measures.current_averaged*1e9,'-','color',params.color_het*0.7)
@@ -165,8 +166,7 @@ end
 
 %% Supplementary Figure 1A Series resistance
 % Make summary table
-ind = (tbl.stimulation_amplitude_mA>0);
-tblcell = grpstats(tbl(ind,:),{'mouse','cellname'},'mean','Datavars',...
+tblcell = grpstats(tbl,{'mouse','cellname'},'mean','Datavars',...
     {'series_resistance','capacitance','vm',...
     'is_heterozygous','is_wildtype'});
 ivt_graph({tblcell.mean_series_resistance(logical(tblcell.mean_is_wildtype)),...
@@ -175,7 +175,7 @@ ivt_graph({tblcell.mean_series_resistance(logical(tblcell.mean_is_wildtype)),...
     'errorbars','sem','errorbars_sides','both',...
     'color',{params.color_wt,params.color_het},'spaced',3,...
     'barwidth',0.3,'fontsize',fontsize,...
-    'points_shiftx',-0.2,...
+    'points_shiftx',-0.2,'prefax',[0 40],...
     'xticklabels',{'WT','HET'},'showpoints',1,...
     'rotate_xticklabels',0);
 ylabel('Series resistance (M\Omega)','FontName','helvetica');
@@ -184,10 +184,9 @@ if savefigs
     exportgraphics(gca,'supfig1a.pdf');
 end
 
-%% Figure Extended Capacitance
+%% Supplementary Figure 1B Capacitance
 % Make summary table
-ind = (tbl.stimulation_amplitude_mA>0);
-tblcell = grpstats(tbl(ind,:),{'mouse','cellname'},'mean','Datavars',...
+tblcell = grpstats(tbl,{'mouse','cellname'},'mean','Datavars',...
     {'series_resistance','capacitance','vm',...
     'is_heterozygous','is_wildtype'});
 ivt_graph({tblcell.mean_capacitance(logical(tblcell.mean_is_wildtype)),...
@@ -196,34 +195,33 @@ ivt_graph({tblcell.mean_capacitance(logical(tblcell.mean_is_wildtype)),...
     'errorbars','sem','errorbars_sides','both',...
     'color',{params.color_wt,params.color_het},'spaced',3,...
     'barwidth',0.3,'fontsize',fontsize,...
-    'points_shiftx',-0.2,...
+    'points_shiftx',-0.2,'prefax',[0 25],...
     'xticklabels',{'WT','HET'},'showpoints',1,...
     'rotate_xticklabels',0);
 ylabel('Capacitance (pF)');
 set(gca,'units','centimeters','position',[3 4 2 3]);
 if savefigs
-    exportgraphics(gca,'fig.pdf');
+    exportgraphics(gca,'supfig1b.pdf');
 end
 
-%% Figure Extended Vm
+%% Supplementary Figure 1C Vm
 % Make summary table
-ind = (tbl.stimulation_amplitude_mA>0);
-tblcell = grpstats(tbl(ind,:),{'mouse','cellname'},'mean','Datavars',...
+tblcell = grpstats(tbl,{'mouse','cellname'},'mean','Datavars',...
     {'series_resistance','capacitance','vm',...
     'is_heterozygous','is_wildtype'});
-ivt_graph({tblcell.mean_capacitance(logical(tblcell.mean_is_wildtype)),...
-    tblcell.mean_capacitance(logical(tblcell.mean_is_heterozygous))},[],...
+ivt_graph({tblcell.mean_vm(logical(tblcell.mean_is_wildtype)),...
+    tblcell.mean_vm(logical(tblcell.mean_is_heterozygous))},[],...
     'style','level',...
     'errorbars','sem','errorbars_sides','both',...
     'color',{params.color_wt,params.color_het},'spaced',3,...
     'barwidth',0.3,'fontsize',fontsize,...
-    'points_shiftx',-0.2,...
+    'points_shiftx',-0.2,'prefax',[-80 -55],...
     'xticklabels',{'WT','HET'},'showpoints',1,...
     'rotate_xticklabels',0);
-ylabel('Capacitance (pF)');
+ylabel('Rest. memb. pot. (mV)');
 set(gca,'units','centimeters','position',[3 4 2 3]);
 if savefigs
-    exportgraphics(gca,'fig.pdf');
+    exportgraphics(gca,'supfig1c.pdf');
 end
 
 
@@ -251,7 +249,7 @@ end
 
 %% Figure 2F. EPSC vs stimulus at 25 Hz
 figure
-left = 1;
+left = 1.5;
 w = 1.5;
 gap = 0.3;
 axes('Units','centimeters','Position',[left 4 w 3]);
@@ -272,11 +270,9 @@ freq = 40;
 plot_epsc_vs_pulse(freq,tblsum,tblmodel,params);
 set(gca,'YTick',[],'YColor','none')
 
-
 if savefigs
     exportgraphics(gcf,'fig2f.pdf');
 end
-
 
 %% Figure 2G. STD for different frequencies
 freq = 25;
@@ -324,14 +320,13 @@ for i=1:10
     wt_y = [wt_y; vals];
     wt_x = [wt_x; i*ones(size(vals))];
 end
-h = ivt_graph({het_y,wt_y},{het_x,wt_x},'style','xy', ...
+ivt_graph({het_y,wt_y},{het_x,wt_x},'style','xy', ...
     'errorbars','sem',...
     'errorbars_sides','both',...
     'showpoints',2,'fontsize',9,'markersize',2,...
     'color',{params.color_het,params.color_wt },...
     'test','none','axishandle',gca);
 set(gca,'XTick',1:3:10)
-%set(gca,'units','centimeters','position',[3 4. 3 3]);
 ylabel('EPSC amplitude (norm)')
 xlabel('Pulse')
 title([num2str(freq) ' Hz'],'FontWeight','normal')
@@ -345,13 +340,6 @@ msk = (tblmodel.stimulation_frequency==freq & ~isnan(tblmodel.nepsc));
 G = double(tblmodel.genotype(msk) == 'HET');  % 0 = WT, 1 = HET
 stim = tblmodel.stim(msk);
 y    = tblmodel.nepsc(msk);
-
-% Non-linear fixed effects model (deprecated)
-% modelfun = @(beta,stim) ...
-%     (beta(1) + beta(3).*G) + ( 1 - beta(1) - beta(3).*G) .* exp(- (stim(:,1)-1) ./ (beta(2)));
-% beta0 = [0.8 3 0 ];   % initial fixed effects
-% mdl = fitnlm(stim, y, modelfun, beta0);
-% beta = mdl.Coefficients.Estimate;
 
 % Non-linear mixed effects model
 grp  = findgroups(tblmodel.cellname(msk));        % grouping variable for random effect
