@@ -4,7 +4,7 @@
 %
 % To run with copy of data in repository, add this folder to the path and
 % add to processparams_local.m in MATlAB path:
-% params.databasepath_localroot = fileparts(which('make_stxbp1_figures'));
+% params.databasepath_localroot = fileparts(which('make_stxbp1_invivo_figures'));
 %
 % To run with original data, add to processparams_local.m in MATlAB path:
 % params.databasepath_localroot = '\\vs03.herseninstituut.knaw.nl\VS03-CSF-3\Cazemier\Stxbp1_KO\Data_collection\20.20.02';
@@ -14,6 +14,8 @@
 %
 % 2021-2026, Alexander Heimel
 %
+
+params = ax_default_parameters(); %#ok<*UNRCH>
 
 savefigs = false;
 experiment('20.20.02');
@@ -45,7 +47,7 @@ crit_sg = 'roc_auc>0.95,snr>5';
 limit_ps = 'response_max{1},[2 inf],zetap,[0 0.05],snr,[5 inf]';
 crit_ps = 'response_max{1}>2,zetap<0.05,snr>5';
 limit_dir = 'response_max{1},[2 inf],snr,[5 inf],orientation_selectivity_index{1},[-inf inf]';
-%return
+return
 
 %% Make example adaptation figure
 % [db,filename] = load_testdb(filename);
@@ -111,7 +113,7 @@ M = 128*ones(5,7,3,'uint8');
 M(3,2,:)=255;
 image(M)
 axis image off
-if savefigs 
+if savefigs
     imwrite(M,'sg_stim.png')
 end
 %% Figure 3d RF on size
@@ -179,7 +181,7 @@ h = cell(2,1);
 for t = [WT HET]
     tbins = [];
     data = [];
-    hl{t} = []; 
+    hl{t} = [];
     for m = indmice{t}
         ind_m = find_record(db_sg,['mouse=' mdb(m).mouse]);
         mdb(m).mouse
@@ -315,6 +317,89 @@ set(gca,'Position',[0.3 0.2 0.5 0.7]);
 if savefigs
     exportgraphics(gca,'nfig4a.pdf');
 end
+
+%% Find example for illustrating dynamic ranges
+figure
+for i = 1:length(db)
+    record = db(i);
+    mouse = mousedb(find_record(mousedb,['mouse=' record.mouse]));
+    if mouse.typing_koki
+        clr = params.color_het;
+    else
+        clr = params.color_wt;
+    end
+    if contains(record.comment,'lower')
+        continue
+    end
+    if isempty(record.measures) || ~isfield(record.measures,'variable') || ~strcmp(record.measures(1).variable,'contrast')
+        continue
+    end
+    for j = 1:length(record.measures)
+        measures = record.measures(j);
+        if measures.response_max{1}<2 || ~isfield(measures,'zetap') ||  measures.zetap>0.05 || measures.snr<5 || measures.rate_spont{1}>3
+            continue
+        end
+
+        % low DR examples
+        if measures.dynamic_range{1}>0.28 || measures.dynamic_range{1}<0.20
+            continue
+        end
+
+        % high DR examples
+        % if measures.dynamic_range{1}>0.45 || measures.dynamic_range{1}<0.35 
+        %     continue
+        % end
+
+        % selected examples
+        % include = false;
+        % if (i==3 && j==35) || (i==157 && j==26) || (i==104 && j==27) || (i==142 && j==24)
+        %     include = true;
+        % end
+        % if ~include
+        %     continue
+        % end
+       
+        first_response = (measures.curve{1}(2,1) - measures.rate_spont{1}) / (measures.curve{1}(2,end) - measures.rate_spont{1});
+        if first_response>0.25
+            continue
+        end
+        nexttile();
+        plot_contrast_tuning(db,i,j,mousedb,params);
+        title(['i=' num2str(i) ',j=' num2str(j) ',KO=' num2str(mouse.typing_koki)],...
+            'fontweight','normal','fontsize',8)
+    end % j
+end % i
+
+%% New Figure 4B
+
+figure()
+
+h = 1.4;
+w = 2.0;
+l = 2;
+b = 1;
+d = 0.6;
+
+% if (i==3 && j==35) || (i==157 && j==26) || (i==104 && j==27) || (i==142 && j==24)
+axes('Units','centimeters','Position',[l b+h+d w h],'FontSize',8);
+plot_contrast_tuning(db,3,35,mousedb,params);
+xlabel('');
+
+axes('Units','centimeters','Position',[l b w h],'FontSize',8);
+plot_contrast_tuning(db,157,26,mousedb,params);
+
+axes('Units','centimeters','Position',[l+w+d b+h+d w h],'FontSize',8);
+plot_contrast_tuning(db,142,24,mousedb,params);
+xlabel('');
+ylabel('');
+
+axes('Units','centimeters','Position',[l+w+d b w h],'FontSize',8);
+plot_contrast_tuning(db,104,27,mousedb,params);
+ylabel('');
+if savefigs
+    exportgraphics(gcf,'fig4b.pdf');
+end
+
 %% Figure 4b Mean contrast tuning
 gdb = load_graphdb;
 rec = gdb(find_record(gdb,'name=20.20.02 Mean contrast tuning'));
@@ -730,4 +815,55 @@ compute_graphrecord(rec);
 set(gca,'Position',[0.3 0.2 0.2 0.5]);
 if savefigs
     exportgraphics(gca,'fig6i.pdf');
+end
+
+%% Helper functions
+
+function plot_contrast_tuning(db,i,j,mousedb,params)
+
+record = db(i);
+measures = record.measures(j);
+
+mouse = mousedb(find_record(mousedb,['mouse=' record.mouse]));
+if mouse.typing_koki
+    clr = params.color_het;
+else
+    clr = params.color_wt;
+end
+
+
+
+hold on
+xf = linspace(0,1,1000);
+yf = measures.nk_rm{1}*xf.^measures.nk_n{1}./(measures.nk_b{1}^measures.nk_n{1} +xf.^measures.nk_n{1});
+plot(100*xf,yf+measures.rate_spont{1},'-','Color',clr);
+errorbar(100*measures.curve{1}(1,:),measures.curve{1}(2,:),measures.curve{1}(4,:),'Color',clr,'LineStyle','none')
+xlim([0 100])
+yl = ylim();
+ylim([0 yl(2)])
+plot(xlim(),measures.rate_spont{1}*[1 1],'--k')
+%c50 line
+ind = find(xf>measures.c50{1},1);
+plot(100*measures.c50{1}*[1 1], [0  measures.rate_spont{1}+yf(ind)] ,'m');
+set(gca,'xtick',[0 round(100*measures.c50{1}) 100])
+cXX = @(f,b,n) ((f * b^n)/(b^n+1-f))^(1/n);
+c25 = cXX(0.25,measures.nk_b{1},measures.nk_n{1});
+c50 = cXX(0.50,measures.nk_b{1},measures.nk_n{1});
+c75 = cXX(0.75,measures.nk_b{1},measures.nk_n{1});
+ind25 = find(xf>c25,1);
+ind50 = find(xf>c50,1);
+ind75 = find(xf>c75,1);
+plot(100*[xf(ind25) xf(ind25)],[0 yf(ind25)+measures.rate_spont{1}],'color',[0 0.5 0]);
+plot(100*[xf(ind75) xf(ind75)],[0 yf(ind75)+measures.rate_spont{1}],'color',[0 0.5 0]);
+% plot(100*xf(ind25:ind75),yf(ind25:ind75)+measures.rate_spont{1},'color',[0 0.5 0]);
+yl = ylim();
+w = (yl(2)-yl(1))*0.05;
+h = yl(2)-4*w;
+ps = polyshape( 100*[xf(ind25) xf(ind75) xf(ind75) xf(ind25) xf(ind25)],[h h h+w h+w h]);
+plot(ps,'FaceColor',[0 0.5 0],'FaceAlpha',0.5,'LineSTyle','none');
+
+text( (xf(ind25)+xf(ind75))/2*100,h+2*w,[num2str(round(100*measures.dynamic_range{1})) '%'] ,...
+    'VerticalAlignment','bottom','HorizontalAlignment','center','fontsize',get(gca,'fontsize'))
+ylabel('Rate (sp/s)');
+xlabel('Contrast (%)')
 end

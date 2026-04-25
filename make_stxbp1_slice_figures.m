@@ -1,6 +1,7 @@
 % make_stxbp1_slice_figures
 %
-% sheetname 2404_5 has file info at wrong position
+% In processparams_local.m add line:
+%     params.networkpathbase = 'PATH_TO_FOLDER_CONTAINING_PROJECT_FOLDER';
 %
 % 2024-2026, Alexander Heimel
 
