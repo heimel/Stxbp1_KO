@@ -3,15 +3,15 @@
 % Run first section first, before running individual sections
 %
 % To run with original data, add to processparams_local.m in MATlAB path:
-% params.experimentpath_localroot = '\\vs03.herseninstituut.knaw.nl\VS03-CSF-3\Cazemier';
-% params.databasepath_localroot = '\\vs03.herseninstituut.knaw.nl\VS03-CSF-3\Cazemier\Stxbp1_KO\Data_collection\20.20.02';
+% params.experimentpath_localroot = '\\vs03.herseninstituut.knaw.nl\VS04-CSF-3\Cazemier';
+% params.databasepath_localroot = '\\vs03.herseninstituut.knaw.nl\VS04-CSF-3\Cazemier\Stxbp1_KO\Data_collection\20.20.02';
 %
 % 2021-2026, Alexander Heimel
 %
 
 experiment('20.20.02');
 host('nin380');
-filename = 'ec.mat';
+filename = 'Databases\ec.mat';
 [db,filename] = load_testdb(filename);
 return
 
@@ -54,6 +54,7 @@ end
 ind = find_record(db,'comment=*dir tuning*');
 logmsg([num2str(length(ind)) ' records for extra osi analysis']);
 for i= ind
+    disp(['Working on record ' num2str(i) ' of ' num2str(length(ind))])
     for m = 1:length(db(i).measures)
         for t = 1:length(db(i).measures(m).rate)
             r = db(i).measures(m).response{t};

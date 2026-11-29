@@ -6,8 +6,10 @@
 % add to processparams_local.m in MATlAB path:
 % params.databasepath_localroot = fileparts(which('make_stxbp1_invivo_figures'));
 %
+% or make Stxbp1_KO\Databases the working directory.
+%
 % To run with original data, add to processparams_local.m in MATlAB path:
-% params.databasepath_localroot = '\\vs03.herseninstituut.knaw.nl\VS03-CSF-3\Cazemier\Stxbp1_KO\Data_collection\20.20.02';
+% params.databasepath_localroot = '\\vs04.herseninstituut.knaw.nl\VS04-CSF-3\Cazemier\Stxbp1_KO\Data_collection\20.20.02';
 %
 % To reproduce the figures from the raw data, analyses all records with
 % analyse_testrecord and next run perform_post_analysis_invivo.
@@ -693,6 +695,7 @@ if savefigs
     exportgraphics(gca,'fig6abot.pdf');
 end
 %% Figure 6b Population tuning
+
 gdb = load_graphdb;
 rec = gdb(find_record(gdb,'name=20.20.02 Population tuning'));
 rec.limit = limit_ps;
@@ -714,7 +717,7 @@ rec = gdb(find_record(gdb,'name=20.20.02 DSI per unit'));
 compute_graphrecord(rec);
 set(gca,'Position',[0.3 0.2 0.2 0.5]);
 if savefigs
-    exportgraphics(gca,'fig6c.pdf');
+    exportgraphics(gca,'fig6c.pdf');v
 end
 
 %% Figure 6d Direction selective neurons
@@ -817,7 +820,291 @@ if savefigs
     exportgraphics(gca,'fig6i.pdf');
 end
 
-%% Helper functions
+
+%% Analyze development of orientation selectivity for Reviewer Figure 1
+
+% reanalyze with  params.post_window = [0 0.1] for first 100 ms
+% and with params.post_window = [0.2 inf] for selectivity after 200 ms 
+% make these temporary setting changes in processparams_local.m
+
+mdb = load_mousedb;
+WT = 1;
+HET = 2;
+indmice{WT} = find_record(mdb,'typing_koki=0');
+indmice{HET} = find_record(mdb,'typing_koki>0');
+[db,filename] = load_testdb('ec');
+db_dirtuning = db(find_record(db,'reliable!0,comment=*dir tuning*'));
+for i = 1:length(db_dirtuning)
+    disp(['Analyzing record ' num2str(i) ' of '  num2str(length(db_dirtuning))]);
+    record = analyse_ectestrecord(db_dirtuning(i),false,false)
+    db_dirtuning(i) = record;
+end
+params = ecprocessparams();
+if all(params.post_window == [0 0.1])
+     save('Databases\db_early.mat','db_dirtuning'); % already done
+elseif all(params.post_window == [0.1 0.2]) 
+     save('Databases\db_middle.mat','db_dirtuning'); % already done.
+elseif all(params.post_window == [0.2 0.3])  
+     save('Databases\db_late.mat','db_dirtuning'); % STILL TO DO
+elseif all(params.post_window == [0 0.03]) 
+     save('Databases\db_too_early.mat','db_dirtuning');
+elseif all(params.post_window == [0.3 Inf]) 
+     save('Databases\db_very_late.mat','db_dirtuning');
+else
+    logmsg('Unknown post_window')
+     save('Databases\db_unknown_selectivity.mat','db_dirtuning');
+end
+
+
+%% Load databases for Reviewer Figure 1
+db_full = db;
+
+load('Databases\db_early.mat','db_dirtuning');
+db_early = db_dirtuning;
+
+load('Databases\db_middle.mat','db_dirtuning');
+db_middle = db_dirtuning;
+
+load('Databases\db_too_early.mat','db_dirtuning');
+db_too_early = db_dirtuning;
+
+load('Databases\db_late.mat','db_dirtuning');
+db_late = db_dirtuning;
+
+load('Databases\db_very_late.mat','db_dirtuning');
+db_very_late = db_dirtuning;
+
+gdb = load_graphdb;
+rec = gdb(find_record(gdb,'name=20.20.02 OSI per unit'));
+rec.limit = limit_dir;
+%rec.measures = 'ec:orientation_selectivity_index_shuffle_corrected{1}';
+rec.measures = 'ec:orientation_selectivity_index{1}';
+
+disp('Loaded databases and graphrecord')
+
+%% Recompute orientation selectivity
+
+% For very short times, the orientation_selectivity_index is not very 
+% reliable because of the threshold_linear and subtraction of the
+% spontaneous rates. From random results, this causes a lot of OSI's that
+% are 1 and a high average OSI. 
+
+% db_too_early = recompute_orientation_measures(db_too_early);
+% rec_db_too_early = compute_graphrecord(rec,db_too_early);
+% title('Too early')
+% 
+% %%
+% db_full = recompute_orientation_measures(db);
+% rec_db_full = compute_graphrecord(rec,db);
+% title('Full (original) period')
+% 
+% %%
+% db_early = recompute_orientation_measures(db_early);
+% rec_db_early = compute_graphrecord(rec,db_early);
+% title('Early')
+% 
+% %%
+% db_middle = recompute_orientation_measures(db_middle);
+% rec_db_middle = compute_graphrecord(rec,db_middle);
+% title('Middle')
+% 
+% %%
+% db_late = recompute_orientation_measures(db_late);
+% rec_db_late = compute_graphrecord(rec,db_late);
+% title('Late')
+% 
+% %%
+% db_very_late = recompute_orientation_measures(db_very_late);
+% rec_db_very_late = compute_graphrecord(rec,db_very_late);
+% title('Very late')
+
+%% Figure replot full (original) period data
+count = 1;
+koki = [];
+mousedb = load_mousedb;
+
+orientation_selectivity_index = [];
+mouse = {};
+selected_units = zeros(0,2);
+for i = 1:length(db_full)
+    record = db_full(i);
+    if record.reliable==0
+        continue
+    end
+    mouse_record = mousedb(find_record(mousedb,['mouse=' record.mouse]));
+    for m = 1:length(record.measures)
+        measure = record.measures(m);
+        if isempty(measure) || ~isfield(measure,'variable') || ~strcmp(measure.variable,'angle')
+            continue
+        end
+        if isnan(measure.response_max{1}) || isnan(measure.snr) || measure.response_max{1}<2 || measure.snr<5 
+            continue
+        end
+        if isempty(strfind(record.comment,'dir tuning'))
+            continue
+        end
+        mouse{count} = record.mouse;
+        selected_units(count,:) = [i m];
+        koki(count) = mouse_record.typing_koki;
+        orientation_selectivity_index(count) = measure.orientation_selectivity_index{1};
+        count = count + 1;
+    end
+end
+
+ivt_graph({{orientation_selectivity_index(koki==0)},{orientation_selectivity_index(koki==1)}},[],...
+    'style','level','spaced',3,'showpoints',1,...
+    'markersize',4,'barwidth',0.3,'points_shiftx','-0.2',...
+    'errorbars_sides','both','color',{faceclr{WT},faceclr{HET}},...
+    'test','ttest2',...
+    'spacepoints_dmin','0.03','spacepoints_y2x','0.5')
+
+set(gca,'Xtick',[1 2])
+set(gca,'XTicklabels',{'WT','HET'})
+
+
+%% Figure orientation index at the full-period preferred orientation
+% Rows correspond to the preceding OSI selection, columns to time windows.
+epoch_databases = {db_full,db_too_early,db_early,db_middle,db_late,db_very_late};
+epoch_labels = {'Full','0-30 ms','0-100 ms','100-200 ms','200-300 ms','300-1000 ms'};
+n_epochs = numel(epoch_databases);
+orientation_index = nan(numel(orientation_selectivity_index),n_epochs);
+plotted_units = isfinite(orientation_selectivity_index) & (koki==0 | koki==1);
+
+for unit = find(plotted_units(:))'
+    full_record = db_full(selected_units(unit,1));
+    full_measure = full_record.measures(selected_units(unit,2));
+    full_responses = full_measure.response{1}(:);
+    if isempty(full_responses) || ~any(isfinite(full_responses))
+        continue
+    end
+    [~,preferred] = max(full_responses,[],'omitnan');
+    target_angles = full_measure.range{1}(preferred) + [0 180 -90 90];
+    orientation_index(unit,1) = orientation_index_at_directions(full_measure,target_angles);
+
+    for epoch = 2:n_epochs
+        epoch_db = epoch_databases{epoch};
+        record_match = strcmp({epoch_db.mouse},full_record.mouse) & ...
+            strcmp({epoch_db.date},full_record.date) & strcmp({epoch_db.test},full_record.test);
+        if nnz(record_match) ~= 1
+            continue
+        end
+        measures = epoch_db(record_match).measures;
+        unit_match = arrayfun(@(m) isequal(m.index,full_measure.index) && ...
+            strcmp(m.variable,'angle'),measures);
+        if nnz(unit_match) == 1
+            orientation_index(unit,epoch) = ...
+                orientation_index_at_directions(measures(unit_match),target_angles);
+
+
+            if orientation_index(unit,epoch)<-3 && ~isnan(orientation_index(unit,epoch))
+                orientation_index(unit,epoch) = -3;
+            end
+            if orientation_index(unit,epoch)>3 && ~isnan(orientation_index(unit,epoch))
+                orientation_index(unit,epoch) = 3;
+            end
+        end
+    end
+end
+
+% Retain the same index cutoff used in the full-period plot.
+group_values = cell(1,2*n_epochs);
+for epoch = 1:n_epochs
+    values = orientation_index(:,epoch);
+    valid_index = isfinite(values) & values<=1;
+    group_values{2*epoch-1} = values(valid_index & koki(:)==0);
+    group_values{2*epoch} = values(valid_index & koki(:)==1);
+end
+
+group_x = reshape([1; 2] + 3*(0:n_epochs-1),1,[]);
+% ivt_graph(group_values,group_x,...
+%     'style','level','spaced',3,'showpoints',3,...
+%     'markersize',4,'barwidth',0.3,'points_shiftx','-0.2',...
+%     'errorbars_sides','both','color',repmat({faceclr{WT},faceclr{HET}},1,n_epochs),...
+%     'test','none','spacepoints_dmin','0.03','spacepoints_y2x','0.5');
+h = ivt_graph(group_values,group_x,...
+    'style','bar','spaced',3,'showpoints',0,...
+    'signif_y',[2;28;54],'test','none',...
+    'markersize',4,'barwidth',0.8,'points_shiftx','-0.2',...
+    'errorbars_sides','both','color',repmat({faceclr{WT},faceclr{HET}},1,n_epochs),...
+    'spacepoints_dmin','0.03','spacepoints_y2x','0.5');
+set(gca,'XTick',1.5+3*(0:n_epochs-1),'XTickLabel',epoch_labels);
+xlabel('Response window');
+ylabel('Orientation index');
+set(gca,'YGrid','off');
+ylim([-0.1 0.8])
+xlim([0 18])
+fig = gcf;
+fig.Units = 'centimeters';
+fig.Position(3:4) = [18 10];
+for i = 1:6
+    [~,p]=ttest2(group_values{ 1+2*(i-1)},group_values{ 2+2*(i-1)})
+    plot_significance(1.2+(i-1)*3,2.2+(i-1)*3,0.6,p)
+end
+legend([h.bar{1},h.bar{2}],{'WT','HET'},'location','northeastoutside')
+legend boxoff 
+
+%% Repeated-measures ANOVA of the orientation index for Reviewer Figure 1
+% Use the same eligible neurons in all four windows, then average within mouse.
+anova_values = orientation_index(:,3:6);
+anova_windows = {'Early','Middle','Late','VeryLate'};
+complete_units = all(isfinite(anova_values) & anova_values<=1,2) & ...
+    (koki(:)==0 | koki(:)==1);
+[anova_mice,~,mouse_group] = unique(mouse(complete_units));
+anova_values = anova_values(complete_units,:);
+unit_genotype = koki(complete_units);
+
+mouse_values = nan(numel(anova_mice),numel(anova_windows));
+mouse_genotype = nan(numel(anova_mice),1);
+for mouse_index = 1:numel(anova_mice)
+    mouse_units = mouse_group==mouse_index;
+    mouse_values(mouse_index,:) = mean(anova_values(mouse_units,:),1);
+    genotypes = unique(unit_genotype(mouse_units));
+    assert(isscalar(genotypes),'Inconsistent genotype for mouse %s.',anova_mice{mouse_index});
+    mouse_genotype(mouse_index) = genotypes;
+end
+
+n_wt = nnz(mouse_genotype==0);
+n_het = nnz(mouse_genotype==1);
+fprintf('Orientation-index ANOVA: %d WT mice (%d units), %d HET mice (%d units).\n', ...
+    n_wt,nnz(unit_genotype==0),n_het,nnz(unit_genotype==1));
+assert(n_wt>=2 && n_het>=2, ...
+    'The repeated-measures ANOVA requires at least two eligible mice per genotype.');
+
+orientation_anova_data = array2table(mouse_values,'VariableNames',anova_windows);
+orientation_anova_data.Mouse = anova_mice(:);
+orientation_anova_data.Genotype = categorical(mouse_genotype,[0 1],{'WT','HET'});
+within_design = table(categorical(anova_windows(:),anova_windows), ...
+    'VariableNames',{'Window'});
+
+orientation_rm = fitrm(orientation_anova_data,'Early-VeryLate ~ Genotype', ...
+    'WithinDesign',within_design);
+orientation_genotype_anova = anova(orientation_rm);
+orientation_window_anova = ranova(orientation_rm,'WithinModel','Window');
+disp(orientation_genotype_anova)
+% Use Greenhouse-Geisser corrected p-values for Window and Genotype:Window.
+disp(orientation_window_anova)
+
+ %% Helper functions
+
+function index = orientation_index_at_directions(measure,target_angles)
+index = nan;
+angles = measure.range{1}(:);
+responses = measure.response{1}(:) ;
+if isempty(angles) || numel(angles) ~= numel(responses)
+    return
+end
+angular_distance = abs(mod(angles - target_angles + 180,360) - 180);
+[distance,direction_indices] = min(angular_distance,[],1);
+if any(~isfinite(distance) | distance > 1e-6) || any(~isfinite(responses(direction_indices)))
+    return
+end
+preferred_sum = sum(responses(direction_indices(1:2)));
+orthogonal_sum = sum(responses(direction_indices(3:4)));
+if preferred_sum ~= 0
+    index = (preferred_sum - orthogonal_sum) / (preferred_sum);
+end
+end
+
 
 function plot_contrast_tuning(db,i,j,mousedb,params)
 
@@ -866,4 +1153,97 @@ text( (xf(ind25)+xf(ind75))/2*100,h+2*w,[num2str(round(100*measures.dynamic_rang
     'VerticalAlignment','bottom','HorizontalAlignment','center','fontsize',get(gca,'fontsize'))
 ylabel('Rate (sp/s)');
 xlabel('Contrast (%)')
+end
+
+
+function compute_response_histogram(db)
+r = [];
+for i = 1:length(db)
+    i
+    record = db(i);
+    for m = 1:length(record.measures)
+        measure = record.measures(m);
+        if isempty(measure) || ~isfield(measure,'variable') || ~strcmp(measure.variable,'angle')
+            continue
+        end
+        r = [r measure.response{1}];
+    end % m
+end % i
+histogram(r)
+end
+
+function db = recompute_orientation_measures(db)
+
+n_shuffles = 100;
+random_stream = RandStream('mt19937ar','Seed',0);
+
+i = 1;
+while i < length(db)
+    record = db(i);
+    if isempty(record.measures)
+        db(i) = [];
+        continue
+    end
+    
+    measure = record.measures(1);
+    if isempty(measure) || ~isfield(measure,'variable') || ~strcmp(measure.variable,'angle')
+        db(i) = [];
+        continue
+    end
+    for m = 1:length(record.measures)
+        measure = record.measures(m);
+        if isempty(measure) || ~isfield(measure,'variable') || ~strcmp(measure.variable,'angle')
+            continue
+        end
+        angles = measure.range{1};
+        spike_counts = round((measure.response{1} + measure.rate_spont{1}) * 10);
+        total_spikes = sum(spike_counts(:));
+        orientation_selectivity_index = nan;
+        shuffled_orientation_selectivity_indices = nan(1,n_shuffles);
+        if ~isempty(angles) && numel(angles) == numel(spike_counts) && ...
+                all(isfinite(spike_counts(:)) & spike_counts(:) >= 0) && total_spikes > 0
+            orientation_selectivity_index = ...
+                compute_orientation_selectivity_index(angles, spike_counts/10-measure.rate_spont{1});
+            n_directions = numel(angles);
+            % Assign each pooled spike independently to a tested direction.
+            for shuffle = 1:n_shuffles
+                spike_directions = randi(random_stream,n_directions,total_spikes,1);
+                shuffled_spike_counts = accumarray(spike_directions,1,[n_directions 1]);
+
+                % shuffling all spikes (but breaks up bursts
+%                shuffled_orientation_selectivity_indices(shuffle) = ...
+%                    compute_orientation_selectivity_index(angles, shuffled_spike_counts/10-measure.rate_spont{1});
+
+                % shuffling orientations
+                shuffled_orientation_selectivity_indices(shuffle) = ...
+                    compute_orientation_selectivity_index(...
+                    angles(randperm(length(angles))), spike_counts/10-measure.rate_spont{1});
+
+ 
+            end
+        end
+        shuffled_orientation_selectivity_index = ...
+            mean(shuffled_orientation_selectivity_indices,'omitnan');
+
+
+        % if record.measures(m).orientation_selectivity_index{1}~=orientation_selectivity_index && ...
+        %         ~ (isnan(orientation_selectivity_index) && isnan(record.measures(m).orientation_selectivity_index{1}))
+        %     logmsg('Different OSI from original')
+        %     keyboard
+        % end
+        record.measures(m).orientation_selectivity_index{1} = ...
+            orientation_selectivity_index;
+
+
+        % record.measures(m).orientation_selectivity_index_shuffled{1} = ...
+        %     shuffled_orientation_selectivity_index;
+        record.measures(m).orientation_selectivity_index_shuffle_corrected{1} = ...
+            orientation_selectivity_index - shuffled_orientation_selectivity_index;
+        db(i) = record;
+    end
+    i = i + 1;
+
+end
+logmsg(['Recomputed orientation_selectivity_index, shuffled OSI, and ' ...
+    'shuffle-corrected OSI'])
 end
