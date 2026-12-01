@@ -27,6 +27,8 @@ mousedb = load_mousedb;
 WT = 1;
 HET = 2;
 
+genotypes = {'WT','HET'};
+
 clr{WT} = [0 0 0];
 clr{HET} = [1 0 0];
 
@@ -1027,6 +1029,88 @@ orientation_genotype_anova = anova(orientation_rm);
 orientation_window_anova = ranova(orientation_rm,'WithinModel','Window');
 disp(orientation_genotype_anova)
 disp(orientation_window_anova)
+
+%% Reanalyzing for reviewer figure 2
+[db,filename] = load_testdb('ec');
+db_cross = db(find_record(db,'reliable!0,comment=*ross*,stim_type=stimnumber'));
+for i = 1:length(db_cross)
+    disp(['Analyzing record ' num2str(i) ' of '  num2str(length(db_cross))]);
+    record = analyse_ectestrecord(db_cross(i),false,false)
+    db_cross(i) = record;
+end
+save('Databases\db_cross.mat','db_cross');
+
+%% Reviewer Figure 2
+load('Databases\db_cross.mat','db_cross');
+db_f1f0 = db_cross;
+
+[db,filename] = load_testdb('ec');
+db_cross = db(find_record(db,'reliable!0,comment=*ross*,stim_type=stimnumber'));
+
+% Use Figure 5E's WT/HET groups and apply its unit limits to the original data.
+figure5e_options = {'limit',limit_ps};
+xos_index = cell(2,1);
+f1f0 = cell(2,1);
+for i = 1:numel(db_cross)
+    assert(strcmp(db_cross(i).mouse,db_f1f0(i).mouse) && ...
+        strcmp(db_cross(i).date,db_f1f0(i).date) && ...
+        strcmp(db_cross(i).test,db_f1f0(i).test), ...
+        'The original and F1/F0 databases contain different records.');
+    assert(numel(db_cross(i).measures)==numel(db_f1f0(i).measures), ...
+        'The original and F1/F0 databases contain different numbers of units.');
+
+    if any(strcmp(db_cross(i).mouse,{mice{WT}.mouse}))
+        genotype = WT;
+    elseif any(strcmp(db_cross(i).mouse,{mice{HET}.mouse}))
+        genotype = HET;
+    else
+        continue
+    end
+
+    eligible_units = get_measure_from_record(db_cross(i),'index',[],figure5e_options);
+    for j = 1:numel(db_cross(i).measures)
+        measure_xos = db_cross(i).measures(j);
+        measure_f1f0 = db_f1f0(i).measures(j);
+        assert(measure_xos.index==measure_f1f0.index, ...
+            'The original and F1/F0 databases contain units in a different order.');
+        if ~ismember(measure_xos.index,eligible_units) || ...
+                isempty(measure_xos.xos_index) || isempty(measure_xos.xos_index{1}) || ...
+                isempty(measure_f1f0.f1f0) || isempty(measure_f1f0.f1f0{1})
+            continue
+        end
+        xos_value = measure_xos.xos_index{1};
+        f1f0_value = measure_f1f0.f1f0{1};
+        if isscalar(xos_value) && isfinite(xos_value) && ...
+                isscalar(f1f0_value) && isfinite(f1f0_value)
+            xos_index{genotype}(end+1) = xos_value;
+            f1f0{genotype}(end+1) = f1f0_value;
+        end
+    end
+end
+
+figure('WindowStyle','normal');
+hold on
+h = gobjects(2,1);
+legend_labels = cell(2,1);
+for genotype = [WT HET]
+    h(genotype) = scatter(xos_index{genotype},f1f0{genotype},20, ...
+        clr{genotype},'filled','MarkerFaceAlpha',0.5);
+
+    [r,p] = corrcoef(xos_index{genotype},f1f0{genotype});
+    legend_labels{genotype} = sprintf('%s (r = %.2f)',genotypes{genotype},r(2,1));
+    logmsg([genotypes{genotype} ': Correlation coeffienct XOSI vs F1F0: ' num2str(r(2,1)) ', p = ' num2str(p(1,2))])
+end
+axis square
+xlabel('XOSI');
+ylabel('F1/F0');
+legend(h([WT HET]),legend_labels([WT HET]),'Location','NorthEastOutside');
+legend boxoff
+box off
+if savefigs
+    exportgraphics(gca,'revfig2.pdf'); %#ok<*UNRCH>
+end
+
+
 
  %% Helper functions
 
